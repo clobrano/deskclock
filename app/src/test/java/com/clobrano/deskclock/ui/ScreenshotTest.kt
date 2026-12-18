@@ -53,9 +53,15 @@ class ScreenshotTest {
         ),
     )
 
-    private fun shoot(name: String, content: @androidx.compose.runtime.Composable () -> Unit) {
+    private fun shoot(
+        name: String,
+        ticking: Boolean = false,
+        content: @androidx.compose.runtime.Composable () -> Unit,
+    ) {
+        // A ticking clock never goes idle, so step frames by hand instead of waiting.
+        if (ticking) compose.mainClock.autoAdvance = false
         compose.setContent { DeskClockTheme { content() } }
-        compose.waitForIdle()
+        if (ticking) repeat(5) { compose.mainClock.advanceTimeByFrame() } else compose.waitForIdle()
         val view = compose.activity.window.decorView
         val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
         view.draw(Canvas(bitmap))
@@ -93,6 +99,39 @@ class ScreenshotTest {
             ClockScreen(evening, true, AgendaBuilder.build(events.drop(1), tomorrow, evening.toInstant()),
                 TasksState.Disabled, {}, {})
         }
+    }
+
+    @Test
+    @Config(qualifiers = "w800dp-h400dp-land-xhdpi")
+    fun night() {
+        val late = ZonedDateTime.of(day, LocalTime.of(23, 42), zone)
+        shoot("night") {
+            ClockScreen(late, true, AgendaBuilder.build(events, emptyList(), late.toInstant()), tasks, {}, {},
+                night = true, burnInOffset = 4 to -4)
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w800dp-h400dp-land-xhdpi")
+    fun settings() = shoot("settings") {
+        com.clobrano.deskclock.settings.SettingsScreen(
+            hasCalendarPermission = true,
+            calendars = listOf(
+                com.clobrano.deskclock.agenda.CalendarInfo(1, "Personal", "me@example.com", 0xFF039BE5.toInt(), true),
+            ),
+            selectedCalendarIds = null,
+            tasksEnabled = false, taskLists = emptyList(), selectedTaskListIds = null,
+            taskListsError = null, signInMessage = null,
+            onCalendarChecked = { _, _ -> }, onResetCalendars = {}, onTaskListChecked = { _, _ -> },
+            onConnectTasks = {}, onDisconnectTasks = {}, onGrantPermission = {}, onDone = {},
+        )
+    }
+
+    @Test
+    @Config(qualifiers = "w800dp-h400dp-land-xhdpi")
+    fun seconds() = shoot("seconds", ticking = true) {
+        ClockScreen(now, true, AgendaBuilder.build(events, emptyList(), now.toInstant()), tasks, {}, {},
+            blinkColon = true, showSeconds = true)
     }
 
     @Test

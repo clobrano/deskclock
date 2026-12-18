@@ -28,6 +28,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.clobrano.deskclock.display.DisplayRules
 import com.clobrano.deskclock.settings.SettingsScreen
 import com.clobrano.deskclock.ui.ClockScreen
 import com.clobrano.deskclock.ui.DeskClockTheme
@@ -69,6 +70,8 @@ private fun DeskClockApp(vm: DeskViewModel) {
     val hasPermission by vm.hasCalendarPermission.collectAsStateWithLifecycle()
     val agenda by vm.agenda.collectAsStateWithLifecycle()
     val tasks by vm.tasks.collectAsStateWithLifecycle()
+    val isNight by vm.isNight.collectAsStateWithLifecycle()
+    val displayPrefs by vm.displayPrefs.collectAsStateWithLifecycle()
 
     var showSettings by rememberSaveable { mutableStateOf(false) }
     var askedOnce by rememberSaveable { mutableStateOf(false) }
@@ -129,6 +132,16 @@ private fun DeskClockApp(vm: DeskViewModel) {
         }
     }
 
+    // F9: at night, also turn the backlight down as far as the phone allows.
+    val dimScreen = isNight && !showSettings
+    LaunchedEffect(dimScreen) {
+        val window = activity.window
+        window.attributes = window.attributes.apply {
+            screenBrightness = if (dimScreen) 0.01f
+            else WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+        }
+    }
+
     if (showSettings) {
         BackHandler { showSettings = false }
         LaunchedEffect(Unit) { vm.loadSettingsData() }
@@ -153,6 +166,12 @@ private fun DeskClockApp(vm: DeskViewModel) {
             onTaskListChecked = vm::setTaskListChecked,
             onConnectTasks = connectTasks,
             onDisconnectTasks = vm::disableTasks,
+            displayPrefs = displayPrefs,
+            onNightEnabled = vm::setNightEnabled,
+            onNightWindow = vm::setNightWindow,
+            onBurnInShift = vm::setBurnInShift,
+            onBlinkColon = vm::setBlinkColon,
+            onShowSeconds = vm::setShowSeconds,
             onGrantPermission = requestPermission,
             onDone = { showSettings = false },
         )
@@ -164,6 +183,10 @@ private fun DeskClockApp(vm: DeskViewModel) {
             tasks = tasks,
             onGrantPermission = requestPermission,
             onOpenSettings = { showSettings = true },
+            night = isNight,
+            burnInOffset = DisplayRules.burnInOffset(now, displayPrefs.burnInShift),
+            blinkColon = displayPrefs.blinkColon,
+            showSeconds = displayPrefs.showSeconds,
         )
     }
 }
