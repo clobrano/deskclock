@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -14,11 +15,20 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Switch
+import androidx.compose.material3.TimePicker
+import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -27,6 +37,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.clobrano.deskclock.agenda.CalendarInfo
+import com.clobrano.deskclock.display.DisplayPrefs
+import com.clobrano.deskclock.display.DisplayRules
 import com.clobrano.deskclock.tasks.TaskList
 import com.clobrano.deskclock.ui.DeskColors
 
@@ -48,7 +60,27 @@ fun SettingsScreen(
     onDisconnectTasks: () -> Unit,
     onGrantPermission: () -> Unit,
     onDone: () -> Unit,
+    displayPrefs: DisplayPrefs = DisplayPrefs(),
+    onNightEnabled: (Boolean) -> Unit = {},
+    onNightWindow: (Int, Int) -> Unit = { _, _ -> },
+    onBurnInShift: (Boolean) -> Unit = {},
 ) {
+    // Which night-mode time is being edited: "start", "end" or null.
+    var editing by remember { mutableStateOf<String?>(null) }
+    editing?.let { which ->
+        val initial = if (which == "start") displayPrefs.nightStartMinute else displayPrefs.nightEndMinute
+        TimeDialog(
+            title = if (which == "start") "Night starts at" else "Night ends at",
+            initialMinute = initial,
+            onDismiss = { editing = null },
+            onConfirm = { minute ->
+                if (which == "start") onNightWindow(minute, displayPrefs.nightEndMinute)
+                else onNightWindow(displayPrefs.nightStartMinute, minute)
+                editing = null
+            },
+        )
+    }
+
     LazyColumn(
         Modifier
             .fillMaxSize()
@@ -101,6 +133,38 @@ fun SettingsScreen(
             }
         }
 
+        item { SectionHeader("Display") }
+        item {
+            SwitchRow(
+                label = "Night mode",
+                detail = "Dim to a low-contrast clock and hide the agenda.",
+                checked = displayPrefs.nightEnabled,
+                onChecked = onNightEnabled,
+            )
+        }
+        if (displayPrefs.nightEnabled) {
+            item {
+                Row(Modifier.fillMaxWidth().padding(start = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Hint("From", Modifier.padding(end = 4.dp))
+                    TextButton(onClick = { editing = "start" }) {
+                        Text(DisplayRules.formatMinute(displayPrefs.nightStartMinute), fontSize = 17.sp)
+                    }
+                    Hint("to", Modifier.padding(horizontal = 4.dp))
+                    TextButton(onClick = { editing = "end" }) {
+                        Text(DisplayRules.formatMinute(displayPrefs.nightEndMinute), fontSize = 17.sp)
+                    }
+                }
+            }
+        }
+        item {
+            SwitchRow(
+                label = "Burn-in protection",
+                detail = "Move the whole display a few pixels every few minutes.",
+                checked = displayPrefs.burnInShift,
+                onChecked = onBurnInShift,
+            )
+        }
+
         item { SectionHeader("Google Tasks") }
         if (!tasksEnabled) {
             item {
@@ -143,6 +207,47 @@ fun SettingsScreen(
             )
         }
     }
+}
+
+@Composable
+private fun SwitchRow(label: String, detail: String, checked: Boolean, onChecked: (Boolean) -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable { onChecked(!checked) }
+            .padding(vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(label, color = DeskColors.Primary, fontSize = 17.sp)
+            Text(detail, color = DeskColors.Secondary, fontSize = 14.sp)
+        }
+        Switch(checked = checked, onCheckedChange = onChecked)
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun TimeDialog(
+    title: String,
+    initialMinute: Int,
+    onDismiss: () -> Unit,
+    onConfirm: (Int) -> Unit,
+) {
+    val state = rememberTimePickerState(
+        initialHour = initialMinute / 60,
+        initialMinute = initialMinute % 60,
+        is24Hour = true,
+    )
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = { TimePicker(state = state) },
+        confirmButton = {
+            TextButton(onClick = { onConfirm(state.hour * 60 + state.minute) }) { Text("OK") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
 }
 
 @Composable

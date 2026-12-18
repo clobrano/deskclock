@@ -15,6 +15,9 @@ object DeskColors {
     val Next = Color(0xFF4DD0E1)
     val Overdue = Color(0xFFEF9A9A)
     val Divider = Color(0xFF2A2D31)
+    // Night mode: low contrast on black, so the room stays dark.
+    val NightClock = Color(0xFF4A4D52)
+    val NightDate = Color(0xFF2E3034)
 }
 
 @Composable

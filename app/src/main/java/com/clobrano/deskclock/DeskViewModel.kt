@@ -14,6 +14,8 @@ import com.clobrano.deskclock.agenda.AgendaRepository
 import com.clobrano.deskclock.agenda.AgendaUi
 import com.clobrano.deskclock.agenda.CalendarInfo
 import com.clobrano.deskclock.clock.minuteTicks
+import com.clobrano.deskclock.display.DisplayPrefs
+import com.clobrano.deskclock.display.DisplayRules
 import com.clobrano.deskclock.settings.SettingsStore
 import com.clobrano.deskclock.tasks.SignInRequiredException
 import com.clobrano.deskclock.tasks.TaskItem
@@ -62,6 +64,27 @@ class DeskViewModel(app: Application) : AndroidViewModel(app) {
 
     val now: StateFlow<ZonedDateTime> = minuteTicks(app)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ZonedDateTime.now())
+
+    val displayPrefs: StateFlow<DisplayPrefs> = settings.displayPrefs
+        .stateIn(viewModelScope, SharingStarted.Eagerly, DisplayPrefs())
+
+    /** F9: true between the night-mode hours, when only a dim clock is shown. */
+    val isNight: StateFlow<Boolean> = combine(now, displayPrefs) { time, prefs ->
+        DisplayRules.isNight(time, prefs)
+    }.distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+    fun setNightEnabled(enabled: Boolean) {
+        viewModelScope.launch { settings.setNightEnabled(enabled) }
+    }
+
+    fun setNightWindow(startMinute: Int, endMinute: Int) {
+        viewModelScope.launch { settings.setNightWindow(startMinute, endMinute) }
+    }
+
+    fun setBurnInShift(enabled: Boolean) {
+        viewModelScope.launch { settings.setBurnInShift(enabled) }
+    }
 
     private val calendarChanges = _hasCalendarPermission.flatMapLatest { granted ->
         if (granted) agendaRepo.changes().map { System.nanoTime() } else flowOf(0L)

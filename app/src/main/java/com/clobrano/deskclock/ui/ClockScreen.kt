@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.OutlinedButton
@@ -20,6 +21,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
@@ -47,16 +49,26 @@ fun ClockScreen(
     tasks: TasksState,
     onGrantPermission: () -> Unit,
     onOpenSettings: () -> Unit,
+    night: Boolean = false,
+    burnInOffset: Pair<Int, Int> = 0 to 0,
 ) {
     BoxWithConstraints(
         Modifier
             .fillMaxSize()
             .background(DeskColors.Background)
             .pointerInput(Unit) { detectTapGestures(onLongPress = { onOpenSettings() }) }
-            .padding(24.dp),
+            .padding(24.dp)
+            // F9: move everything a few pixels every few minutes against OLED burn-in.
+            .offset(burnInOffset.first.dp, burnInOffset.second.dp),
     ) {
         val landscape = maxWidth > maxHeight
-        if (!hasCalendarPermission) {
+        if (night) {
+            // F9: night mode shows only a dim clock.
+            ClockFace(
+                now, Modifier.fillMaxSize(),
+                clockColor = DeskColors.NightClock, dateColor = DeskColors.NightDate,
+            )
+        } else if (!hasCalendarPermission) {
             Column(Modifier.fillMaxSize()) {
                 ClockFace(now, Modifier.weight(1f).fillMaxWidth())
                 PermissionNote(onGrantPermission)
@@ -80,7 +92,12 @@ fun ClockScreen(
 private val tabular = "tnum"
 
 @Composable
-fun ClockFace(now: ZonedDateTime, modifier: Modifier = Modifier) {
+fun ClockFace(
+    now: ZonedDateTime,
+    modifier: Modifier = Modifier,
+    clockColor: Color = DeskColors.Clock,
+    dateColor: Color = DeskColors.Secondary,
+) {
     val locale = Locale.getDefault()
     val time = now.format(DateTimeFormatter.ofPattern("HH:mm"))
     val datePattern = DateFormat.getBestDateTimePattern(locale, "EEEEdMMMM")
@@ -95,7 +112,7 @@ fun ClockFace(now: ZonedDateTime, modifier: Modifier = Modifier) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
                 text = time,
-                color = DeskColors.Clock,
+                color = clockColor,
                 maxLines = 1,
                 softWrap = false,
                 style = TextStyle(
@@ -109,7 +126,7 @@ fun ClockFace(now: ZonedDateTime, modifier: Modifier = Modifier) {
             )
             Text(
                 text = date,
-                color = DeskColors.Secondary,
+                color = dateColor,
                 maxLines = 1,
                 style = TextStyle(fontSize = with(density) { dateSize.toSp() }),
             )

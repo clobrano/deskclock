@@ -26,12 +26,16 @@ The layout follows the phone's rotation. Long press anywhere to open settings.
 - **Google Tasks** (optional): tasks due today or overdue, below the events, refreshed every
   5 minutes. Read-only.
 - **Without calendar permission** it shows the clock alone with a button to grant access.
+- **Night mode**: between set hours (default 23:00–07:00) only a dim, low-contrast clock is
+  shown, the agenda is hidden and the backlight is turned down. On/off and hours in settings.
+- **Burn-in protection**: the whole display moves a few pixels every 3 minutes (on by
+  default, can be turned off in settings).
 
 Calendar events are read on the phone and never leave it. Google Tasks is not in Android's
 calendar database, so that part uses the internet to talk to the Google Tasks API only.
 
-Not yet built (later milestones): start on charge/boot, night mode, burn-in shift,
-declined/free filtering, 12-hour format and font options.
+Not yet built (later milestones): declined/free filtering, 12-hour format, seconds and font
+options.
 
 ## Build
 

@@ -97,6 +97,32 @@ class ScreenshotTest {
 
     @Test
     @Config(qualifiers = "w800dp-h400dp-land-xhdpi")
+    fun night() {
+        val late = ZonedDateTime.of(day, LocalTime.of(23, 42), zone)
+        shoot("night") {
+            ClockScreen(late, true, AgendaBuilder.build(events, emptyList(), late.toInstant()), tasks, {}, {},
+                night = true, burnInOffset = 4 to -4)
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w800dp-h400dp-land-xhdpi")
+    fun settings() = shoot("settings") {
+        com.clobrano.deskclock.settings.SettingsScreen(
+            hasCalendarPermission = true,
+            calendars = listOf(
+                com.clobrano.deskclock.agenda.CalendarInfo(1, "Personal", "me@example.com", 0xFF039BE5.toInt(), true),
+            ),
+            selectedCalendarIds = null,
+            tasksEnabled = false, taskLists = emptyList(), selectedTaskListIds = null,
+            taskListsError = null, signInMessage = null,
+            onCalendarChecked = { _, _ -> }, onResetCalendars = {}, onTaskListChecked = { _, _ -> },
+            onConnectTasks = {}, onDisconnectTasks = {}, onGrantPermission = {}, onDone = {},
+        )
+    }
+
+    @Test
+    @Config(qualifiers = "w800dp-h400dp-land-xhdpi")
     fun noPermission() = shoot("no-permission") {
         ClockScreen(now, false, null, TasksState.Disabled, {}, {})
     }
