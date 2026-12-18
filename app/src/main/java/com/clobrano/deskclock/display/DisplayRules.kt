@@ -9,6 +9,8 @@ data class DisplayPrefs(
     val nightStartMinute: Int = 23 * 60,
     val nightEndMinute: Int = 7 * 60,
     val burnInShift: Boolean = true,
+    val blinkColon: Boolean = true,
+    val showSeconds: Boolean = false,
 )
 
 /** Pure rules for F9, unit tested. */

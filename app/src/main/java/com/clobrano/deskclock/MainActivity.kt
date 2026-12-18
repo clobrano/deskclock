@@ -170,6 +170,8 @@ private fun DeskClockApp(vm: DeskViewModel) {
             onNightEnabled = vm::setNightEnabled,
             onNightWindow = vm::setNightWindow,
             onBurnInShift = vm::setBurnInShift,
+            onBlinkColon = vm::setBlinkColon,
+            onShowSeconds = vm::setShowSeconds,
             onGrantPermission = requestPermission,
             onDone = { showSettings = false },
         )
@@ -183,6 +185,8 @@ private fun DeskClockApp(vm: DeskViewModel) {
             onOpenSettings = { showSettings = true },
             night = isNight,
             burnInOffset = DisplayRules.burnInOffset(now, displayPrefs.burnInShift),
+            blinkColon = displayPrefs.blinkColon,
+            showSeconds = displayPrefs.showSeconds,
         )
     }
 }

@@ -86,6 +86,14 @@ class DeskViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { settings.setBurnInShift(enabled) }
     }
 
+    fun setBlinkColon(enabled: Boolean) {
+        viewModelScope.launch { settings.setBlinkColon(enabled) }
+    }
+
+    fun setShowSeconds(enabled: Boolean) {
+        viewModelScope.launch { settings.setShowSeconds(enabled) }
+    }
+
     private val calendarChanges = _hasCalendarPermission.flatMapLatest { granted ->
         if (granted) agendaRepo.changes().map { System.nanoTime() } else flowOf(0L)
     }

@@ -39,6 +39,8 @@ class SettingsStore(context: Context) {
                 nightStartMinute = prefs[NIGHT_START] ?: d.nightStartMinute,
                 nightEndMinute = prefs[NIGHT_END] ?: d.nightEndMinute,
                 burnInShift = prefs[BURN_IN_SHIFT] ?: d.burnInShift,
+                blinkColon = prefs[BLINK_COLON] ?: d.blinkColon,
+                showSeconds = prefs[SHOW_SECONDS] ?: d.showSeconds,
             )
         }
         .distinctUntilChanged()
@@ -56,6 +58,14 @@ class SettingsStore(context: Context) {
 
     suspend fun setBurnInShift(enabled: Boolean) {
         store.edit { it[BURN_IN_SHIFT] = enabled }
+    }
+
+    suspend fun setBlinkColon(enabled: Boolean) {
+        store.edit { it[BLINK_COLON] = enabled }
+    }
+
+    suspend fun setShowSeconds(enabled: Boolean) {
+        store.edit { it[SHOW_SECONDS] = enabled }
     }
 
     suspend fun setCalendarIds(ids: Set<Long>?) {
@@ -82,5 +92,7 @@ class SettingsStore(context: Context) {
         val NIGHT_START = intPreferencesKey("night_start_minute")
         val NIGHT_END = intPreferencesKey("night_end_minute")
         val BURN_IN_SHIFT = booleanPreferencesKey("burn_in_shift")
+        val BLINK_COLON = booleanPreferencesKey("blink_colon")
+        val SHOW_SECONDS = booleanPreferencesKey("show_seconds")
     }
 }

@@ -64,6 +64,8 @@ fun SettingsScreen(
     onNightEnabled: (Boolean) -> Unit = {},
     onNightWindow: (Int, Int) -> Unit = { _, _ -> },
     onBurnInShift: (Boolean) -> Unit = {},
+    onBlinkColon: (Boolean) -> Unit = {},
+    onShowSeconds: (Boolean) -> Unit = {},
 ) {
     // Which night-mode time is being edited: "start", "end" or null.
     var editing by remember { mutableStateOf<String?>(null) }
@@ -134,6 +136,22 @@ fun SettingsScreen(
         }
 
         item { SectionHeader("Display") }
+        item {
+            SwitchRow(
+                label = "Blinking colon",
+                detail = "Flash the colon between hours and minutes once per second.",
+                checked = displayPrefs.blinkColon,
+                onChecked = onBlinkColon,
+            )
+        }
+        item {
+            SwitchRow(
+                label = "Show seconds",
+                detail = "Small seconds after the minutes. Makes the clock a little smaller.",
+                checked = displayPrefs.showSeconds,
+                onChecked = onShowSeconds,
+            )
+        }
         item {
             SwitchRow(
                 label = "Night mode",
