@@ -137,6 +137,13 @@ class ScreenshotTest {
 
     @Test
     @Config(qualifiers = "w800dp-h400dp-land-xhdpi")
+    fun updateAvailable() = shoot("update-available") {
+        ClockScreen(now, true, AgendaBuilder.build(events, emptyList(), now.toInstant()), tasks, {}, {},
+            updateVersion = "0.4.0")
+    }
+
+    @Test
+    @Config(qualifiers = "w800dp-h400dp-land-xhdpi")
     fun noPermission() = shoot("no-permission") {
         ClockScreen(now, false, null, TasksState.Disabled, {}, {})
     }

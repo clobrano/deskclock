@@ -30,6 +30,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.clobrano.deskclock.display.DisplayRules
 import com.clobrano.deskclock.settings.SettingsScreen
+import com.clobrano.deskclock.update.ApkInstaller
 import com.clobrano.deskclock.ui.ClockScreen
 import com.clobrano.deskclock.ui.DeskClockTheme
 import kotlinx.coroutines.launch
@@ -72,6 +73,7 @@ private fun DeskClockApp(vm: DeskViewModel) {
     val tasks by vm.tasks.collectAsStateWithLifecycle()
     val isNight by vm.isNight.collectAsStateWithLifecycle()
     val displayPrefs by vm.displayPrefs.collectAsStateWithLifecycle()
+    val update by vm.update.collectAsStateWithLifecycle()
 
     var showSettings by rememberSaveable { mutableStateOf(false) }
     var askedOnce by rememberSaveable { mutableStateOf(false) }
@@ -172,6 +174,26 @@ private fun DeskClockApp(vm: DeskViewModel) {
             onBurnInShift = vm::setBurnInShift,
             onBlinkColon = vm::setBlinkColon,
             onShowSeconds = vm::setShowSeconds,
+            currentVersion = vm.currentVersion,
+            checkUpdates = vm.checkUpdates.collectAsStateWithLifecycle().value,
+            update = update,
+            onCheckUpdates = vm::setCheckUpdates,
+            onCheckNow = vm::checkForUpdateNow,
+            onDownloadUpdate = vm::downloadUpdate,
+            onInstallUpdate = {
+                val ready = update as? UpdateState.ReadyToInstall
+                if (ready != null) {
+                    // Android asks once for permission to install apps from Deskclock.
+                    if (ApkInstaller.needsInstallPermission(activity)) {
+                        activity.startActivity(ApkInstaller.installPermissionIntent(activity))
+                    } else {
+                        activity.startActivity(ApkInstaller.installIntent(activity, ready.apk))
+                    }
+                }
+            },
+            onOpenReleasePage = { url ->
+                runCatching { activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+            },
             onGrantPermission = requestPermission,
             onDone = { showSettings = false },
         )
@@ -187,6 +209,12 @@ private fun DeskClockApp(vm: DeskViewModel) {
             burnInOffset = DisplayRules.burnInOffset(now, displayPrefs.burnInShift),
             blinkColon = displayPrefs.blinkColon,
             showSeconds = displayPrefs.showSeconds,
+            updateVersion = when (val u = update) {
+                is UpdateState.Available -> u.release.version
+                is UpdateState.Downloading -> u.release.version
+                is UpdateState.ReadyToInstall -> u.release.version
+                else -> null
+            },
         )
     }
 }

@@ -36,6 +36,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.clobrano.deskclock.UpdateState
 import com.clobrano.deskclock.agenda.CalendarInfo
 import com.clobrano.deskclock.display.DisplayPrefs
 import com.clobrano.deskclock.display.DisplayRules
@@ -66,6 +67,14 @@ fun SettingsScreen(
     onBurnInShift: (Boolean) -> Unit = {},
     onBlinkColon: (Boolean) -> Unit = {},
     onShowSeconds: (Boolean) -> Unit = {},
+    currentVersion: String = "",
+    checkUpdates: Boolean = true,
+    update: UpdateState = UpdateState.Idle,
+    onCheckUpdates: (Boolean) -> Unit = {},
+    onCheckNow: () -> Unit = {},
+    onDownloadUpdate: () -> Unit = {},
+    onInstallUpdate: () -> Unit = {},
+    onOpenReleasePage: (String) -> Unit = {},
 ) {
     // Which night-mode time is being edited: "start", "end" or null.
     var editing by remember { mutableStateOf<String?>(null) }
@@ -215,6 +224,43 @@ fun SettingsScreen(
             }
         }
         if (signInMessage != null) item { Hint(signInMessage, color = DeskColors.Overdue) }
+
+        item { SectionHeader("Updates") }
+        item {
+            SwitchRow(
+                label = "Check for updates automatically",
+                detail = "Looks for a new release on GitHub at start and every 12 hours.",
+                checked = checkUpdates,
+                onChecked = onCheckUpdates,
+            )
+        }
+        item {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                val status = when (update) {
+                    UpdateState.Idle -> "Version $currentVersion."
+                    UpdateState.Checking -> "Version $currentVersion. Checking…"
+                    UpdateState.UpToDate -> "Version $currentVersion is the latest."
+                    is UpdateState.Available -> "Version ${update.release.version} is available (you have $currentVersion)."
+                    is UpdateState.Downloading -> "Downloading ${update.release.version}" +
+                        (update.progress?.let { " ${(it * 100).toInt()}%" } ?: "…")
+                    is UpdateState.ReadyToInstall -> "Version ${update.release.version} is downloaded."
+                    is UpdateState.Error -> update.message
+                }
+                Hint(
+                    status, Modifier.weight(1f),
+                    color = if (update is UpdateState.Error) DeskColors.Overdue else DeskColors.Secondary,
+                )
+                when (update) {
+                    is UpdateState.Available -> {
+                        TextButton(onClick = { onOpenReleasePage(update.release.pageUrl) }) { Text("What's new") }
+                        Button(onClick = onDownloadUpdate) { Text("Download and install") }
+                    }
+                    is UpdateState.ReadyToInstall -> Button(onClick = onInstallUpdate) { Text("Install") }
+                    is UpdateState.Downloading, UpdateState.Checking -> Unit
+                    else -> TextButton(onClick = onCheckNow) { Text("Check now") }
+                }
+            }
+        }
 
         item { Spacer(Modifier.padding(16.dp)) }
         item {
