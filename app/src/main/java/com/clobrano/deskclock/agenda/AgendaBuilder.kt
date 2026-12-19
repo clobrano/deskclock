@@ -18,20 +18,22 @@ object AgendaBuilder {
     ): AgendaUi {
         val allDay = today.filter { it.allDay }.sortedWith(compareBy({ it.title.lowercase() }, { it.key }))
 
-        val remaining = today
-            .filter { !it.allDay && effectiveEnd(it) > now }
+        // Every timed event of the day stays listed; ended ones are marked so they can be dimmed.
+        val dayEvents = today
+            .filter { !it.allDay }
             .sortedWith(compareBy({ it.begin }, { it.end }, { it.title.lowercase() }))
 
-        val nextIndex = remaining.indexOfFirst { it.begin > now }
-        val timed = remaining.mapIndexed { i, e ->
+        val nextIndex = dayEvents.indexOfFirst { it.begin > now }
+        val timed = dayEvents.mapIndexed { i, e ->
             when {
+                effectiveEnd(e) <= now -> TimedItem(e, Marker.ENDED)
                 e.begin <= now -> TimedItem(e, Marker.NOW)
                 i == nextIndex -> TimedItem(e, Marker.NEXT, minutesUntil(now, e.begin))
                 else -> TimedItem(e, Marker.NONE)
             }
         }
 
-        val tomorrowFirst = if (timed.isEmpty()) {
+        val tomorrowFirst = if (timed.all { it.marker == Marker.ENDED }) {
             tomorrow.filter { !it.allDay }.minWithOrNull(compareBy({ it.begin }, { it.title }))
                 ?: tomorrow.filter { it.allDay }.minByOrNull { it.title.lowercase() }
         } else null

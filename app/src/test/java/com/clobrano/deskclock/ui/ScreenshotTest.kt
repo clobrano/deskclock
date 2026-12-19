@@ -41,6 +41,7 @@ class ScreenshotTest {
     private val events = listOf(
         AgendaEvent("off", "Team offsite", Instant.EPOCH, Instant.EPOCH, true, day, day.plusDays(1),
             0xFF7986CB.toInt(), 2),
+        ev("Breakfast with Anna", at(8), at(9), 0xFFF4511E),
         ev("Design review", at(12), at(13), 0xFF33B679),
         ev("1:1 with Marco", at(14, 30), at(15), 0xFF039BE5),
         ev("Standup", at(16), at(16, 15), 0xFF039BE5),
