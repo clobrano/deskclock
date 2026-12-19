@@ -33,8 +33,23 @@ The layout follows the phone's rotation. Long press anywhere to open settings.
 - **Burn-in protection**: the whole display moves a few pixels every 3 minutes (on by
   default, can be turned off in settings).
 
-Calendar events are read on the phone and never leave it. Google Tasks is not in Android's
-calendar database, so that part uses the internet to talk to the Google Tasks API only.
+- **Update check**: at start and every 12 hours the app asks GitHub for this repository's
+  latest release. If it is newer, a small "Update available" note appears on the clock, and
+  settings offer **Download and install**, which fetches the APK and opens Android's
+  installer. The first time, Android asks you to allow installs from Deskclock. Automatic
+  checks can be turned off in settings.
+- **Save to Downloads**: settings can also save the latest release APK to the phone's
+  Downloads folder (with a download notification). The file stays there even if Deskclock is
+  uninstalled, so you can install it from the notification or a file manager.
+
+Calendar events are read on the phone and never leave it. The internet is used only for the
+Google Tasks API and for the update check, which asks GitHub for the latest release and sends
+nothing about you or your calendar.
+
+> **Updates need a stable signing key.** Android only installs an update signed with the
+> same key as the installed app. CI's debug key changes on every run, so until the
+> `DESKCLOCK_*` signing secrets are set (see below), the installer will refuse the update.
+> Use **Save to Downloads**, uninstall Deskclock, then install the saved APK.
 
 Not yet built (later milestones): declined/free filtering, 12-hour format and font options.
 

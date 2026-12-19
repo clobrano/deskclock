@@ -62,6 +62,7 @@ fun ClockScreen(
     burnInOffset: Pair<Int, Int> = 0 to 0,
     blinkColon: Boolean = false,
     showSeconds: Boolean = false,
+    updateVersion: String? = null,
 ) {
     BoxWithConstraints(
         Modifier
@@ -96,6 +97,15 @@ fun ClockScreen(
                 Spacer(Modifier.height(16.dp))
                 AgendaPanel(now, agenda, tasks, Modifier.weight(1.3f).fillMaxWidth())
             }
+        }
+        if (updateVersion != null && !night) {
+            // A quiet note in the corner; the update itself is in settings.
+            Text(
+                "Update $updateVersion available · long press",
+                color = DeskColors.Dim,
+                fontSize = 13.sp,
+                modifier = Modifier.align(Alignment.BottomStart),
+            )
         }
     }
 }

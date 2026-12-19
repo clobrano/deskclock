@@ -21,6 +21,11 @@ import com.clobrano.deskclock.tasks.SignInRequiredException
 import com.clobrano.deskclock.tasks.TaskItem
 import com.clobrano.deskclock.tasks.TaskList
 import com.clobrano.deskclock.tasks.TasksRepository
+import com.clobrano.deskclock.update.ApkInstaller
+import com.clobrano.deskclock.update.ReleaseInfo
+import com.clobrano.deskclock.update.UpdateChecker
+import kotlinx.coroutines.Job
+import java.io.File
 import android.app.PendingIntent
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -49,6 +54,17 @@ sealed interface TasksState {
     data class Ready(val tasks: List<TaskItem>) : TasksState
     data class NeedsSignIn(val pendingIntent: PendingIntent?) : TasksState
     data class Error(val message: String) : TasksState
+}
+
+/** Status of the app-update check. */
+sealed interface UpdateState {
+    data object Idle : UpdateState
+    data object Checking : UpdateState
+    data class UpToDate(val release: ReleaseInfo) : UpdateState
+    data class Available(val release: ReleaseInfo) : UpdateState
+    data class Downloading(val release: ReleaseInfo, val progress: Float?) : UpdateState
+    data class ReadyToInstall(val release: ReleaseInfo, val apk: File) : UpdateState
+    data class Error(val message: String) : UpdateState
 }
 
 private data class RawDay(val today: List<AgendaEvent>, val tomorrow: List<AgendaEvent>)
@@ -92,6 +108,106 @@ class DeskViewModel(app: Application) : AndroidViewModel(app) {
 
     fun setShowSeconds(enabled: Boolean) {
         viewModelScope.launch { settings.setShowSeconds(enabled) }
+    }
+
+    // ---- App updates from GitHub releases ----
+
+    private val updateChecker = UpdateChecker()
+    val currentVersion: String = BuildConfig.VERSION_NAME
+    val checkUpdates = settings.checkUpdates.stateIn(viewModelScope, SharingStarted.Eagerly, true)
+
+    private val _update = MutableStateFlow<UpdateState>(UpdateState.Idle)
+    val update: StateFlow<UpdateState> = _update.asStateFlow()
+    private var downloadJob: Job? = null
+
+    init {
+        // Check at start and then every 12 hours while automatic checks are on.
+        viewModelScope.launch {
+            settings.checkUpdates.flatMapLatest { enabled ->
+                if (!enabled) flowOf(Unit) else flow {
+                    while (true) {
+                        emit(Unit)
+                        checkForUpdate(manual = false)
+                        delay(UPDATE_CHECK_MILLIS)
+                    }
+                }
+            }.collect { }
+        }
+    }
+
+    fun checkForUpdateNow() {
+        viewModelScope.launch { checkForUpdate(manual = true) }
+    }
+
+    private suspend fun checkForUpdate(manual: Boolean) {
+        val current = _update.value
+        if (current is UpdateState.Downloading || current is UpdateState.ReadyToInstall) return
+        if (manual) _update.value = UpdateState.Checking
+        _update.value = try {
+            val latest = updateChecker.latest()
+            if (UpdateChecker.isNewer(latest.version, currentVersion)) UpdateState.Available(latest)
+            else UpdateState.UpToDate(latest)
+        } catch (e: Exception) {
+            Log.w(TAG, "Update check failed", e)
+            // A failed background check keeps whatever was known before.
+            if (manual) UpdateState.Error(e.message ?: "Could not check for updates") else current
+        }
+    }
+
+    fun downloadUpdate() {
+        val release = (_update.value as? UpdateState.Available)?.release ?: return
+        val url = release.apkUrl ?: run {
+            _update.value = UpdateState.Error("The release has no APK yet; try again in a few minutes.")
+            return
+        }
+        downloadJob?.cancel()
+        downloadJob = viewModelScope.launch {
+            val app = getApplication<Application>()
+            val file = ApkInstaller.updateFile(app, release.version)
+            ApkInstaller.cleanUp(app)
+            _update.value = UpdateState.Downloading(release, null)
+            _update.value = try {
+                updateChecker.download(url, file) { p ->
+                    _update.value = UpdateState.Downloading(release, p)
+                }
+                UpdateState.ReadyToInstall(release, file)
+            } catch (e: Exception) {
+                Log.w(TAG, "Update download failed", e)
+                UpdateState.Error(e.message ?: "Download failed")
+            }
+        }
+    }
+
+    private val _updateMessage = MutableStateFlow<String?>(null)
+    val updateMessage: StateFlow<String?> = _updateMessage.asStateFlow()
+
+    /** The newest release we know of, whether or not it is newer than this app. */
+    private fun knownRelease(): ReleaseInfo? = when (val u = _update.value) {
+        is UpdateState.Available -> u.release
+        is UpdateState.UpToDate -> u.release
+        is UpdateState.Downloading -> u.release
+        is UpdateState.ReadyToInstall -> u.release
+        else -> null
+    }
+
+    /** Saves the latest release's APK to Downloads, to install by hand. */
+    fun saveUpdateToDownloads() {
+        val release = knownRelease()
+        _updateMessage.value = when {
+            release == null -> "Check for updates first."
+            release.apkUrl == null -> "The release has no APK yet; try again in a few minutes."
+            else -> try {
+                val name = ApkInstaller.saveToDownloads(getApplication(), release)
+                "Saving $name to Downloads. Tap the notification when it's done to install it."
+            } catch (e: Exception) {
+                Log.w(TAG, "Save to Downloads failed", e)
+                "Could not save to Downloads: ${e.message}"
+            }
+        }
+    }
+
+    fun setCheckUpdates(enabled: Boolean) {
+        viewModelScope.launch { settings.setCheckUpdates(enabled) }
     }
 
     private val calendarChanges = _hasCalendarPermission.flatMapLatest { granted ->
@@ -260,5 +376,6 @@ class DeskViewModel(app: Application) : AndroidViewModel(app) {
     private companion object {
         const val TAG = "DeskViewModel"
         const val TASKS_REFRESH_MILLIS = 5L * 60 * 1000
+        const val UPDATE_CHECK_MILLIS = 12L * 60 * 60 * 1000
     }
 }

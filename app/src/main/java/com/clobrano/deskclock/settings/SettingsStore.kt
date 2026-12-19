@@ -68,6 +68,14 @@ class SettingsStore(context: Context) {
         store.edit { it[SHOW_SECONDS] = enabled }
     }
 
+    val checkUpdates: Flow<Boolean> = store.data
+        .map { it[CHECK_UPDATES] ?: true }
+        .distinctUntilChanged()
+
+    suspend fun setCheckUpdates(enabled: Boolean) {
+        store.edit { it[CHECK_UPDATES] = enabled }
+    }
+
     suspend fun setCalendarIds(ids: Set<Long>?) {
         store.edit { prefs ->
             if (ids == null) prefs.remove(CALENDAR_IDS) else prefs[CALENDAR_IDS] = ids.map { it.toString() }.toSet()
@@ -94,5 +102,6 @@ class SettingsStore(context: Context) {
         val BURN_IN_SHIFT = booleanPreferencesKey("burn_in_shift")
         val BLINK_COLON = booleanPreferencesKey("blink_colon")
         val SHOW_SECONDS = booleanPreferencesKey("show_seconds")
+        val CHECK_UPDATES = booleanPreferencesKey("check_updates")
     }
 }
