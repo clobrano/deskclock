@@ -143,6 +143,22 @@ class ScreenshotTest {
     }
 
     @Test
+    @Config(qualifiers = "w600dp-h1400dp-port-mdpi")
+    fun settingsUpdates() = shoot("settings-updates") {
+        com.clobrano.deskclock.settings.SettingsScreen(
+            hasCalendarPermission = true, calendars = emptyList(), selectedCalendarIds = null,
+            tasksEnabled = false, taskLists = emptyList(), selectedTaskListIds = null,
+            taskListsError = null, signInMessage = null,
+            onCalendarChecked = { _, _ -> }, onResetCalendars = {}, onTaskListChecked = { _, _ -> },
+            onConnectTasks = {}, onDisconnectTasks = {}, onGrantPermission = {}, onDone = {},
+            currentVersion = "0.2.0",
+            update = com.clobrano.deskclock.UpdateState.Available(
+                com.clobrano.deskclock.update.ReleaseInfo("0.3.0", "v0.3.0", "https://x", "https://x.apk", 1),
+            ),
+        )
+    }
+
+    @Test
     @Config(qualifiers = "w800dp-h400dp-land-xhdpi")
     fun noPermission() = shoot("no-permission") {
         ClockScreen(now, false, null, TasksState.Disabled, {}, {})

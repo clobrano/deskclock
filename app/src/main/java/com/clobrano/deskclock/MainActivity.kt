@@ -3,6 +3,7 @@ package com.clobrano.deskclock
 import android.Manifest
 import android.content.Intent
 import android.net.Uri
+import android.content.pm.PackageManager
 import android.os.Bundle
 import android.provider.Settings
 import android.view.WindowManager
@@ -23,6 +24,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -74,6 +76,18 @@ private fun DeskClockApp(vm: DeskViewModel) {
     val isNight by vm.isNight.collectAsStateWithLifecycle()
     val displayPrefs by vm.displayPrefs.collectAsStateWithLifecycle()
     val update by vm.update.collectAsStateWithLifecycle()
+    val updateMessage by vm.updateMessage.collectAsStateWithLifecycle()
+    // Android 8–9 only: writing to Downloads needs storage permission.
+    val storagePermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { granted -> if (granted) vm.saveUpdateToDownloads() }
+    val saveToDownloads: () -> Unit = {
+        val needsAsk = ApkInstaller.needsStoragePermission() &&
+            ContextCompat.checkSelfPermission(activity, Manifest.permission.WRITE_EXTERNAL_STORAGE) !=
+            PackageManager.PERMISSION_GRANTED
+        if (needsAsk) storagePermissionLauncher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+        else vm.saveUpdateToDownloads()
+    }
 
     var showSettings by rememberSaveable { mutableStateOf(false) }
     var askedOnce by rememberSaveable { mutableStateOf(false) }
@@ -191,6 +205,8 @@ private fun DeskClockApp(vm: DeskViewModel) {
                     }
                 }
             },
+            onSaveToDownloads = saveToDownloads,
+            updateMessage = updateMessage,
             onOpenReleasePage = { url ->
                 runCatching { activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
             },

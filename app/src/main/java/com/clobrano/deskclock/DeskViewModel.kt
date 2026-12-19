@@ -60,7 +60,7 @@ sealed interface TasksState {
 sealed interface UpdateState {
     data object Idle : UpdateState
     data object Checking : UpdateState
-    data object UpToDate : UpdateState
+    data class UpToDate(val release: ReleaseInfo) : UpdateState
     data class Available(val release: ReleaseInfo) : UpdateState
     data class Downloading(val release: ReleaseInfo, val progress: Float?) : UpdateState
     data class ReadyToInstall(val release: ReleaseInfo, val apk: File) : UpdateState
@@ -146,7 +146,7 @@ class DeskViewModel(app: Application) : AndroidViewModel(app) {
         _update.value = try {
             val latest = updateChecker.latest()
             if (UpdateChecker.isNewer(latest.version, currentVersion)) UpdateState.Available(latest)
-            else UpdateState.UpToDate
+            else UpdateState.UpToDate(latest)
         } catch (e: Exception) {
             Log.w(TAG, "Update check failed", e)
             // A failed background check keeps whatever was known before.
@@ -174,6 +174,34 @@ class DeskViewModel(app: Application) : AndroidViewModel(app) {
             } catch (e: Exception) {
                 Log.w(TAG, "Update download failed", e)
                 UpdateState.Error(e.message ?: "Download failed")
+            }
+        }
+    }
+
+    private val _updateMessage = MutableStateFlow<String?>(null)
+    val updateMessage: StateFlow<String?> = _updateMessage.asStateFlow()
+
+    /** The newest release we know of, whether or not it is newer than this app. */
+    private fun knownRelease(): ReleaseInfo? = when (val u = _update.value) {
+        is UpdateState.Available -> u.release
+        is UpdateState.UpToDate -> u.release
+        is UpdateState.Downloading -> u.release
+        is UpdateState.ReadyToInstall -> u.release
+        else -> null
+    }
+
+    /** Saves the latest release's APK to Downloads, to install by hand. */
+    fun saveUpdateToDownloads() {
+        val release = knownRelease()
+        _updateMessage.value = when {
+            release == null -> "Check for updates first."
+            release.apkUrl == null -> "The release has no APK yet; try again in a few minutes."
+            else -> try {
+                val name = ApkInstaller.saveToDownloads(getApplication(), release)
+                "Saving $name to Downloads. Tap the notification when it's done to install it."
+            } catch (e: Exception) {
+                Log.w(TAG, "Save to Downloads failed", e)
+                "Could not save to Downloads: ${e.message}"
             }
         }
     }

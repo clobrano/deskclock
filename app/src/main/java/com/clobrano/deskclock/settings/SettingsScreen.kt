@@ -75,6 +75,8 @@ fun SettingsScreen(
     onDownloadUpdate: () -> Unit = {},
     onInstallUpdate: () -> Unit = {},
     onOpenReleasePage: (String) -> Unit = {},
+    onSaveToDownloads: () -> Unit = {},
+    updateMessage: String? = null,
 ) {
     // Which night-mode time is being edited: "start", "end" or null.
     var editing by remember { mutableStateOf<String?>(null) }
@@ -239,7 +241,7 @@ fun SettingsScreen(
                 val status = when (update) {
                     UpdateState.Idle -> "Version $currentVersion."
                     UpdateState.Checking -> "Version $currentVersion. Checking…"
-                    UpdateState.UpToDate -> "Version $currentVersion is the latest."
+                    is UpdateState.UpToDate -> "Version $currentVersion is the latest."
                     is UpdateState.Available -> "Version ${update.release.version} is available (you have $currentVersion)."
                     is UpdateState.Downloading -> "Downloading ${update.release.version}" +
                         (update.progress?.let { " ${(it * 100).toInt()}%" } ?: "…")
@@ -261,6 +263,23 @@ fun SettingsScreen(
                 }
             }
         }
+        val savable = when (update) {
+            is UpdateState.Available, is UpdateState.UpToDate, is UpdateState.ReadyToInstall -> true
+            else -> false
+        }
+        if (savable) {
+            item {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Hint(
+                        "Or save the APK to Downloads and install it yourself, " +
+                            "for example after uninstalling this app.",
+                        Modifier.weight(1f),
+                    )
+                    TextButton(onClick = onSaveToDownloads) { Text("Save to Downloads") }
+                }
+            }
+        }
+        if (updateMessage != null) item { Hint(updateMessage) }
 
         item { Spacer(Modifier.padding(16.dp)) }
         item {
