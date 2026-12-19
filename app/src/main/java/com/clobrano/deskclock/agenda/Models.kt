@@ -26,7 +26,8 @@ data class CalendarInfo(
     val visible: Boolean,
 )
 
-enum class Marker { NOW, NEXT, NONE }
+/** ENDED events stay visible (dimmed) for the rest of the day. */
+enum class Marker { ENDED, NOW, NEXT, NONE }
 
 data class TimedItem(
     val event: AgendaEvent,
@@ -42,5 +43,6 @@ data class AgendaUi(
     /** Tomorrow's first event, shown dimmed when nothing is left today. */
     val tomorrowFirst: AgendaEvent?,
 ) {
-    val nothingLeftToday: Boolean get() = timed.isEmpty()
+    /** True when every timed event today has ended (or there were none). */
+    val nothingLeftToday: Boolean get() = timed.all { it.marker == Marker.ENDED }
 }

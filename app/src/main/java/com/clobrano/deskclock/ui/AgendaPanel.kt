@@ -51,6 +51,11 @@ fun AgendaPanel(
                 agenda.allDay.forEach { e -> add(FitRow { EventRow(e.color) { Title(e.title) } }) }
                 add(FitRow(counts = false) { Divider() })
             }
+            // All of today's events stay listed; ended ones are dimmed and, if space runs
+            // out, are the first to give way so upcoming events stay visible.
+            agenda.timed.forEach { item ->
+                add(FitRow(droppable = item.marker == Marker.ENDED) { TimedRow(item, zone) })
+            }
             if (agenda.nothingLeftToday) {
                 add(FitRow(counts = false) {
                     Text("Nothing else today", color = DeskColors.Secondary, fontSize = TitleSize,
@@ -59,8 +64,6 @@ fun AgendaPanel(
                 agenda.tomorrowFirst?.let { e ->
                     add(FitRow(counts = false) { TomorrowRow(e, zone) })
                 }
-            } else {
-                agenda.timed.forEach { item -> add(FitRow { TimedRow(item, zone) }) }
             }
         }
         when (tasks) {
@@ -97,7 +100,14 @@ fun AgendaPanel(
         }
     }
 
-    FittingColumn(rows = rows, modifier = modifier) { hidden ->
+    FittingColumn(
+        rows = rows,
+        modifier = modifier,
+        earlier = { dropped ->
+            Text("$dropped earlier", color = DeskColors.Dim, fontSize = LabelSize,
+                modifier = Modifier.padding(vertical = 4.dp))
+        },
+    ) { hidden ->
         Text("+$hidden more", color = DeskColors.Secondary, fontSize = LabelSize,
             modifier = Modifier.padding(top = 6.dp))
     }
@@ -109,6 +119,14 @@ private fun TimedRow(item: TimedItem, zone: java.time.ZoneId) {
     val start = e.begin.atZone(zone).format(hhmm)
     val end = e.end.atZone(zone).format(hhmm)
     when (item.marker) {
+        Marker.ENDED -> EventRow(Color(e.color).copy(alpha = 0.35f)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(start, color = DeskColors.Dim, fontSize = TitleSize,
+                    style = TextStyle(fontFeatureSettings = "tnum"))
+                Spacer(Modifier.width(12.dp))
+                Title(e.title, color = DeskColors.Dim)
+            }
+        }
         Marker.NOW -> EventRow(e.color, highlight = DeskColors.Now) {
             Column {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -176,7 +194,7 @@ private fun EventRow(
             Modifier
                 .width(4.dp)
                 .fillMaxHeight()
-                .background(color.copy(alpha = 1f)),
+                .background(if (color.alpha == 0f) color.copy(alpha = 1f) else color),
         )
         Spacer(Modifier.width(10.dp))
         Box(Modifier.weight(1f)) { content() }
@@ -184,11 +202,16 @@ private fun EventRow(
 }
 
 @Composable
-private fun Title(text: String, modifier: Modifier = Modifier, bold: Boolean = false) {
+private fun Title(
+    text: String,
+    modifier: Modifier = Modifier,
+    bold: Boolean = false,
+    color: Color = DeskColors.Primary,
+) {
     Text(
         text,
         modifier = modifier,
-        color = DeskColors.Primary,
+        color = color,
         fontSize = TitleSize,
         fontWeight = if (bold) FontWeight.Medium else FontWeight.Normal,
         maxLines = 1,

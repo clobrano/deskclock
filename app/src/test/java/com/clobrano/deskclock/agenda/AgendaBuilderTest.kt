@@ -26,7 +26,7 @@ class AgendaBuilderTest {
     )
 
     @Test
-    fun marksNowAndNextAndHidesEnded() {
+    fun marksNowAndNextAndKeepsEndedEvents() {
         val events = listOf(
             timed("Standup", at(16), at(16, 15)),
             timed("Breakfast", at(8), at(9)),
@@ -35,9 +35,10 @@ class AgendaBuilderTest {
         )
         val ui = AgendaBuilder.build(events, emptyList(), at(12, 24))
 
-        assertEquals(listOf("Design review", "1:1", "Standup"), ui.timed.map { it.event.title })
-        assertEquals(listOf(Marker.NOW, Marker.NEXT, Marker.NONE), ui.timed.map { it.marker })
-        assertEquals(126L, ui.timed[1].minutesUntil)
+        assertEquals(listOf("Breakfast", "Design review", "1:1", "Standup"), ui.timed.map { it.event.title })
+        assertEquals(listOf(Marker.ENDED, Marker.NOW, Marker.NEXT, Marker.NONE), ui.timed.map { it.marker })
+        assertEquals(126L, ui.timed[2].minutesUntil)
+        assertFalse(ui.nothingLeftToday)
         assertNull(ui.tomorrowFirst)
     }
 
@@ -60,6 +61,13 @@ class AgendaBuilderTest {
     }
 
     @Test
+    fun eventEndingNowCountsAsEnded() {
+        val ui = AgendaBuilder.build(listOf(timed("A", at(9), at(10))), emptyList(), at(10))
+        assertEquals(Marker.ENDED, ui.timed.single().marker)
+        assertTrue(ui.nothingLeftToday)
+    }
+
+    @Test
     fun emptyDayShowsTomorrowFirst() {
         val tomorrow = day.plusDays(1)
         val ui = AgendaBuilder.build(
@@ -69,6 +77,8 @@ class AgendaBuilderTest {
             at(20),
         )
         assertTrue(ui.nothingLeftToday)
+        // The finished event is still listed, dimmed.
+        assertEquals(listOf(Marker.ENDED), ui.timed.map { it.marker })
         assertEquals("Early", ui.tomorrowFirst?.title)
     }
 

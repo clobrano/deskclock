@@ -15,11 +15,12 @@ The layout follows the phone's rotation. Long press anywhere to open settings.
 - **Big clock**: 24-hour `HH:MM`, tabular digits, updated on the minute boundary from the
   system's time tick. Date below it in the phone's language. The colon blinks once per
   second (can be turned off), and small seconds after the minutes can be turned on.
-- **Today's agenda**: all-day events first, then timed events by start time. Ended events are
-  hidden, the event in progress is marked **NOW**, the next one **NEXT** with a relative time
-  ("in 25 min"). Each event has a strip in its calendar colour. If they don't fit, the rest is
-  summarised as "+N more". When nothing is left, it says "Nothing else today" and shows
-  tomorrow's first event, dimmed.
+- **Today's agenda**: all-day events first, then timed events by start time. All of today's
+  events stay visible all day: ended ones are dimmed, the event in progress is marked **NOW**,
+  the next one **NEXT** with a relative time ("in 25 min"). Each event has a strip in its
+  calendar colour. If they don't fit, the oldest ended events collapse into "N earlier" first,
+  then later events are summarised as "+N more". When nothing is left, it says "Nothing else
+  today" and shows tomorrow's first event, dimmed.
 - **Always fresh**: re-queries when the calendar provider changes, every minute and at
   midnight.
 - **Fullscreen** immersive mode, screen kept on while the app is in front.
